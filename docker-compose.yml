@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./To-Do-Api # Путь к Dockerfile бэкенда
+    ports:
+      - "5001:5001"
+    environment:
+      - PORT=5001
+      - MONGO_URI=${MONGO_URI}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+    volumes:
+      - ./To-Do-Api:/app
+      - /app/node_modules
+    depends_on:
+      - mongo
+
+  frontend:
+    build:
+      context: ./front # Путь к Dockerfile фронтенда
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:5001/api # Или http://nginx:80/api если Nginx будет проксировать
+    volumes:
+      - ./front:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
+  nginx:
+    image: nginx:latest
+    ports:
+      - "80:80" # Проброс 80 порта Nginx на хост
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro # Копирование конфига Nginx
+      - ./front/build:/usr/share/nginx/html # Копирование собранного фронтенда
+    depends_on:
+      - frontend # Nginx зависит от фронтенда (для статики)
+
+  mongo:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db # Для сохранения данных MongoDB
+
+volumes:
+  mongo_data: 
